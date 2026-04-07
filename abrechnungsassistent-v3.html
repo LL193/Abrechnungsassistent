@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HOMECARE · Abrechnungsassistent</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f4f1ec;--surface:#fff;--surface2:#faf8f4;--border:#e0dbd0;--border2:#ccc6b8;
+  --text:#1a1713;--text2:#5a5449;--text3:#8a8278;
+  --accent:#2d5016;--accent-light:#eaf2e0;--accent-mid:#4a7c28;
+  --warn:#7a3a00;--warn-light:#fff3e6;
+  --danger:#8b1a1a;--danger-light:#fdecea;
+  --info:#1a3a5c;--info-light:#e8f0f8;
+  --gold:#8a6a1f;--gold-light:#fdf6e3;
+  --purple:#4a2d7a;--purple-light:#f0ebfa;
+  --radius:10px;--radius-lg:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;}
+
+/* LOGIN */
+#loginScreen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:1000;}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:40px;width:380px;text-align:center;}
+.login-logo{font-family:'Fraunces',serif;font-size:28px;font-weight:500;color:var(--accent);margin-bottom:6px;}
+.login-sub{font-size:13px;color:var(--text3);margin-bottom:28px;}
+.login-box input{width:100%;padding:11px 14px;border:1px solid var(--border2);border-radius:var(--radius);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;margin-bottom:12px;background:var(--surface2);color:var(--text);}
+.login-box input:focus{border-color:var(--accent-mid);background:white;}
+.login-btn{width:100%;background:var(--accent);color:white;border:none;border-radius:var(--radius);padding:11px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:background 0.15s;}
+.login-btn:hover{background:var(--accent-mid);}
+.login-err{color:var(--danger);font-size:12px;margin-top:8px;display:none;}
+.dsgvo-note{font-size:11px;color:var(--text3);margin-top:16px;line-height:1.5;border-top:1px solid var(--border);padding-top:14px;}
+
+/* HEADER */
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:16px;height:56px;position:sticky;top:0;z-index:100;}
+.logo{font-family:'Fraunces',serif;font-size:20px;font-weight:500;color:var(--accent);}
+.logo span{color:var(--text3);font-weight:300;}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.month-badge{background:var(--accent-light);color:var(--accent);font-size:12px;font-weight:500;padding:4px 12px;border-radius:20px;}
+.month-badge.next{background:var(--gold-light);color:var(--gold);}
+.reminder-bell{position:relative;cursor:pointer;background:none;border:1px solid var(--border);border-radius:var(--radius);padding:5px 10px;font-size:16px;line-height:1;transition:background 0.15s;}
+.reminder-bell:hover{background:var(--bg);}
+.reminder-bell .bell-count{position:absolute;top:-5px;right:-5px;background:var(--danger);color:white;font-size:10px;font-weight:700;border-radius:10px;padding:1px 5px;min-width:18px;text-align:center;display:none;}
+.logout-btn{font-size:12px;color:var(--text3);cursor:pointer;border:1px solid var(--border);border-radius:var(--radius);padding:4px 10px;background:none;font-family:'DM Sans',sans-serif;}
+.logout-btn:hover{background:var(--bg);}
+
+/* TABS */
+.tabs{display:flex;gap:2px;padding:12px 24px 0;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;}
+.tab{padding:8px 16px 10px;font-size:13px;color:var(--text2);cursor:pointer;border-radius:var(--radius) var(--radius) 0 0;border:1px solid transparent;border-bottom:none;transition:all 0.15s;background:none;position:relative;bottom:-1px;user-select:none;white-space:nowrap;}
+.tab:hover{color:var(--text);background:var(--bg);}
+.tab.active{color:var(--text);background:var(--bg);border-color:var(--border);font-weight:500;}
+.tab .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:middle;}
+.tab .badge-count{display:inline-block;background:var(--warn);color:white;font-size:10px;font-weight:500;border-radius:10px;padding:1px 5px;margin-left:4px;vertical-align:middle;}
+
+/* GLOBAL REMINDER BANNER */
+#reminderBanner{display:none;background:var(--danger-light);border-bottom:2px solid #e8a0a0;padding:10px 24px;}
+.rb-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.rb-title{font-weight:500;font-size:13px;color:var(--danger);white-space:nowrap;}
+.rb-items{display:flex;gap:8px;flex-wrap:wrap;flex:1;}
+.rb-chip{background:var(--danger-light);border:1px solid #e8a0a0;border-radius:20px;padding:3px 10px;font-size:12px;color:var(--danger);white-space:nowrap;cursor:pointer;transition:background 0.15s;}
+.rb-chip:hover{background:#f9d5d5;}
+.rb-chip.warn{background:var(--warn-light);border-color:#e8b87a;color:var(--warn);}
+.rb-chip.warn:hover{background:#fde8c8;}
+.rb-dismiss{margin-left:auto;font-size:12px;color:var(--text3);cursor:pointer;background:none;border:none;font-family:'DM Sans',sans-serif;padding:4px 8px;}
+
+/* MAIN */
+.main{padding:24px;max-width:1200px;margin:0 auto;}
+.page{display:none;}
+.page.active{display:block;}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;margin-bottom:16px;}
+.card-title{font-family:'Fraunces',serif;font-size:16px;font-weight:500;color:var(--text);margin-bottom:16px;}
+
+/* BUTTONS */
+.btn{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:8px 16px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all 0.15s;color:var(--text);}
+.btn:hover{background:var(--bg);border-color:var(--accent-mid);}
+.btn.primary{background:var(--accent);color:white;border-color:var(--accent);}
+.btn.primary:hover{background:var(--accent-mid);}
+.btn.danger{color:var(--danger);}
+.btn.danger:hover{background:var(--danger-light);border-color:var(--danger);}
+.btn.warn-btn{background:var(--warn-light);color:var(--warn);border-color:#e8b87a;}
+.btn.small{padding:4px 10px;font-size:12px;}
+
+/* FORMS */
+input,select,textarea{font-family:'DM Sans',sans-serif;font-size:13.5px;border:1px solid var(--border2);border-radius:var(--radius);padding:8px 12px;outline:none;background:var(--surface2);color:var(--text);transition:border-color 0.15s;}
+input:focus,select:focus,textarea:focus{border-color:var(--accent-mid);background:white;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.form-row.three{grid-template-columns:1fr 1fr 1fr;}
+.form-group{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;}
+.form-group label{font-size:12px;font-weight:500;color:var(--text2);}
+.form-group input,.form-group select,.form-group textarea{width:100%;}
+.form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;padding:8px 12px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.4px;color:var(--text3);border-bottom:1px solid var(--border);white-space:nowrap;}
+td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--surface2);}
+
+/* BADGES */
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;}
+.badge.gkv{background:var(--info-light);color:var(--info);}
+.badge.pkv{background:var(--gold-light);color:var(--gold);}
+.badge.privat{background:var(--accent-light);color:var(--accent);}
+.badge.ok{background:var(--accent-light);color:var(--accent);}
+.badge.fehlt{background:var(--danger-light);color:var(--danger);}
+.badge.ausstehend{background:var(--warn-light);color:var(--warn);}
+.badge.ueberfaellig{background:var(--danger);color:white;}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;align-items:center;justify-content:center;}
+.modal-bg.open{display:flex;}
+.modal{background:var(--surface);border-radius:var(--radius-lg);padding:28px;width:580px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,0.15);}
+.modal h2{font-family:'Fraunces',serif;font-size:18px;font-weight:500;margin-bottom:20px;}
+
+/* DASHBOARD */
+.dash-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;}
+.stat-card .num{font-family:'Fraunces',serif;font-size:30px;font-weight:500;line-height:1;}
+.stat-card .lbl{font-size:11px;color:var(--text3);margin-top:5px;text-transform:uppercase;letter-spacing:0.4px;}
+.stat-card .sublbl{font-size:12px;color:var(--text2);margin-top:4px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.alert-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.alert-item:last-child{border-bottom:none;}
+.alert-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.alert-dot.red{background:var(--danger);}
+.alert-dot.orange{background:var(--warn);}
+.alert-dot.green{background:var(--accent-mid);}
+.alert-text{font-size:13px;line-height:1.4;flex:1;}
+.alert-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+
+/* REMINDER DASHBOARD CARD */
+.reminder-card{background:var(--surface);border:2px solid #e8a0a0;border-radius:var(--radius-lg);padding:20px;margin-bottom:16px;}
+.reminder-card.warn-card{border-color:#e8b87a;}
+.reminder-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--radius);margin-bottom:6px;cursor:pointer;transition:background 0.12s;}
+.reminder-row:hover{background:var(--surface2);}
+.reminder-row:last-child{margin-bottom:0;}
+.reminder-row.overdue{background:var(--danger-light);}
+.reminder-row.overdue:hover{background:#f9d5d5;}
+.reminder-row.due-soon{background:var(--warn-light);}
+.reminder-row.due-soon:hover{background:#fde8c8;}
+.rem-days{min-width:52px;text-align:center;font-weight:500;font-size:12px;padding:3px 8px;border-radius:20px;}
+.rem-days.overdue{background:var(--danger);color:white;}
+.rem-days.due-soon{background:var(--warn);color:white;}
+.rem-info{flex:1;}
+.rem-name{font-size:13px;font-weight:500;}
+.rem-doc{font-size:12px;color:var(--text2);margin-top:1px;}
+.rem-action{font-size:11px;color:var(--info);margin-top:2px;font-style:italic;}
+.rem-snooze{font-size:11px;color:var(--text3);border:1px solid var(--border);border-radius:var(--radius);padding:3px 8px;background:none;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap;}
+.rem-snooze:hover{background:var(--bg);}
+
+/* UNTERLAGEN */
+.monat-switch{display:flex;gap:0;margin-bottom:20px;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;width:fit-content;}
+.monat-switch-btn{padding:8px 20px;font-size:13px;font-weight:500;cursor:pointer;background:var(--surface);color:var(--text2);border:none;font-family:'DM Sans',sans-serif;transition:all 0.15s;}
+.monat-switch-btn:first-child{border-right:1px solid var(--border);}
+.monat-switch-btn.active{background:var(--accent);color:white;}
+.unterlagen-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap;}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);}
+.legend-dot{width:12px;height:12px;border-radius:3px;}
+.dok-matrix-header{display:grid;gap:2px;font-size:10px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:0.3px;padding:0 12px 6px;}
+.dok-matrix-row{display:grid;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;align-items:center;margin-bottom:4px;transition:background 0.1s;}
+.dok-matrix-row:hover{background:var(--surface2);}
+.dok-matrix-row.has-reminder{border-left:3px solid var(--warn);}
+.dok-cell{display:flex;align-items:center;justify-content:center;}
+.dok-cell.left{justify-content:flex-start;}
+.status-toggle{width:28px;height:28px;border-radius:6px;border:1.5px solid var(--border2);background:var(--surface2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all 0.12s;position:relative;}
+.status-toggle.ok{background:var(--accent-light);border-color:var(--accent-mid);color:var(--accent);}
+.status-toggle.fehlt{background:var(--danger-light);border-color:var(--danger);color:var(--danger);}
+.status-toggle.ausstehend{background:var(--warn-light);border-color:var(--warn);color:var(--warn);}
+.status-toggle.na{background:var(--bg);border-color:var(--border);color:var(--text3);}
+.status-toggle.overdue-ring{box-shadow:0 0 0 2px var(--danger);}
+.reminder-dot{position:absolute;top:-3px;right:-3px;width:8px;height:8px;background:var(--danger);border-radius:50%;border:1.5px solid white;}
+.reminder-dot.warn{background:var(--warn);}
+.set-reminder-btn{font-size:10px;color:var(--info);cursor:pointer;border:none;background:none;font-family:'DM Sans',sans-serif;padding:0;margin-top:2px;white-space:nowrap;}
+.set-reminder-btn:hover{text-decoration:underline;}
+.progress-bar-wrap{flex:1;background:var(--border);border-radius:20px;height:6px;overflow:hidden;}
+.progress-bar{height:100%;border-radius:20px;transition:width 0.3s;}
+.progress-bar.green{background:var(--accent-mid);}
+.progress-bar.orange{background:#d4720a;}
+
+/* CHECKLISTE */
+.monat-header{display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap;}
+.monat-nav{display:flex;align-items:center;gap:8px;}
+.monat-label{font-family:'Fraunces',serif;font-size:20px;font-weight:500;min-width:160px;text-align:center;}
+.monat-btn{background:var(--surface);border:1px solid var(--border);width:32px;height:32px;border-radius:var(--radius);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background 0.15s;}
+.monat-btn:hover{background:var(--bg);}
+.check-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all 0.15s;user-select:none;margin-bottom:6px;}
+.check-item:hover{border-color:var(--border2);}
+.check-item.done{opacity:.55;}
+.check-item.done .check-text{text-decoration:line-through;color:var(--text3);}
+.check-box{width:20px;height:20px;border-radius:5px;border:2px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.15s;font-size:12px;}
+.check-item.done .check-box{background:var(--accent);border-color:var(--accent);color:white;}
+.check-text{flex:1;font-size:13.5px;line-height:1.4;}
+.check-sub{font-size:11.5px;color:var(--text3);margin-top:2px;}
+.check-category{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.4px;color:var(--text3);padding:12px 2px 6px;}
+
+/* CHAT */
+.chat-layout{display:grid;grid-template-columns:1fr 260px;gap:16px;}
+.chat-area{display:flex;flex-direction:column;height:calc(100vh - 220px);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;}
+.chat-messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px;}
+.msg{display:flex;gap:10px;align-items:flex-start;}
+.msg.user{flex-direction:row-reverse;}
+.msg-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex-shrink:0;}
+.msg.user .msg-avatar{background:var(--accent-light);color:var(--accent);}
+.msg.bot .msg-avatar{background:var(--gold-light);color:var(--gold);}
+.msg-bubble{max-width:78%;padding:10px 14px;border-radius:14px;font-size:13.5px;line-height:1.6;}
+.msg.user .msg-bubble{background:var(--accent);color:white;border-bottom-right-radius:4px;}
+.msg.bot .msg-bubble{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-bottom-left-radius:4px;}
+.chat-input-area{padding:14px 16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:flex-end;}
+.chat-input{flex:1;border:1px solid var(--border2);border-radius:var(--radius);padding:10px 14px;font-family:'DM Sans',sans-serif;font-size:13.5px;resize:none;outline:none;background:var(--surface2);color:var(--text);line-height:1.5;min-height:42px;max-height:120px;}
+.chat-input:focus{border-color:var(--accent-mid);background:white;}
+.btn-send{background:var(--accent);color:white;border:none;border-radius:var(--radius);padding:10px 16px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;transition:background 0.15s;}
+.btn-send:hover{background:var(--accent-mid);}
+.btn-send:disabled{background:var(--border2);cursor:default;}
+.tip-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-bottom:12px;}
+.tip-card h4{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.5px;color:var(--text3);margin-bottom:10px;}
+.tip-btn{display:block;width:100%;text-align:left;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;font-size:12px;color:var(--text2);cursor:pointer;margin-bottom:6px;font-family:'DM Sans',sans-serif;transition:all 0.15s;line-height:1.4;}
+.tip-btn:last-child{margin-bottom:0;}
+.tip-btn:hover{background:var(--accent-light);border-color:var(--accent-mid);color:var(--accent);}
+.typing{display:flex;gap:4px;padding:4px 0;}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--text3);animation:bounce 1.2s infinite;}
+.typing span:nth-child(2){animation-delay:.2s;}
+.typing span:nth-child(3){animation-delay:.4s;}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.dsgvo-banner{background:var(--info-light);border:1px solid #b5d4f4;border-radius:var(--radius);padding:10px 14px;font-size:12px;color:var(--info);margin-bottom:16px;line-height:1.5;}
+.empty-state{text-align:center;padding:40px 20px;color:var(--text3);font-size:13px;}
+.empty-state .icon{font-size:32px;margin-bottom:8px;}
+
+/* LOGIN POPUP */
+#loginPopup{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:500;align-items:center;justify-content:center;}
+#loginPopup.open{display:flex;}
+.popup-box{background:var(--surface);border-radius:var(--radius-lg);padding:32px;width:480px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,0.2);}
+.popup-box h2{font-family:'Fraunces',serif;font-size:20px;font-weight:500;margin-bottom:6px;}
+.popup-sub{font-size:13px;color:var(--text3);margin-bottom:20px;}
+
+@media(max-width:900px){.dash-grid{grid-template-columns:1fr 1fr}.two-col{grid-template-columns:1fr}.chat-layout{grid-template-columns:1fr}}
+@media(max-width:600px){.dash-grid{grid-template-columns:1fr 1fr}.form-row{grid-template-columns:1fr}.main{padding:12px}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">HOMECARE</div>
+    <div class="login-sub">Abrechnungsassistent · Bitte anmelden</div>
+    <input type="password" id="loginPin" placeholder="PIN eingeben">
+    <button class="login-btn" onclick="doLogin()">Anmelden</button>
+    <div class="login-err" id="loginErr">Falscher PIN.</div>
+    <div class="dsgvo-note">⚠ Diese Anwendung verarbeitet personenbezogene Daten gemäß DSGVO. Nur auf betrieblichen, verschlüsselten Geräten verwenden. Keine vollständigen Patientendaten in den Chat eingeben.</div>
+  </div>
+</div>
+
+<!-- LOGIN POPUP (after login: show reminders) -->
+<div id="loginPopup">
+  <div class="popup-box">
+    <h2>🔔 Offene Erinnerungen</h2>
+    <div class="popup-sub">Folgende Anträge / Unterlagen sind überfällig oder haben ihre Frist überschritten:</div>
+    <div id="popupReminderList"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:20px;gap:8px">
+      <button class="btn" onclick="snoozeAllReminders()">Alle auf morgen verschieben</button>
+      <button class="btn primary" onclick="closeLoginPopup()">Verstanden</button>
+    </div>
+  </div>
+</div>
+
+<div id="appShell" style="display:none">
+
+<!-- GLOBAL REMINDER BANNER -->
+<div id="reminderBanner">
+  <div class="rb-inner">
+    <span class="rb-title">🔔 Erinnerung:</span>
+    <div class="rb-items" id="reminderBannerItems"></div>
+    <button class="rb-dismiss" onclick="dismissBanner()">✕</button>
+  </div>
+</div>
+
+<div class="header">
+  <div class="logo">HOMECARE <span>· Abrechnung</span></div>
+  <div class="header-right">
+    <span class="month-badge" id="currentMonthBadge"></span>
+    <span class="month-badge next" id="nextMonthBadge"></span>
+    <button class="reminder-bell" onclick="showTab('dashboard')" title="Erinnerungen anzeigen">
+      🔔<span class="bell-count" id="bellCount"></span>
+    </button>
+    <button class="logout-btn" onclick="logout()">Abmelden</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('dashboard')"><span class="dot" style="background:#4a7c28"></span>Dashboard</div>
+  <div class="tab" onclick="showTab('unterlagen')"><span class="dot" style="background:#7a3a00"></span>Unterlagen <span class="badge-count" id="fehlendCount" style="display:none"></span></div>
+  <div class="tab" onclick="showTab('kunden')"><span class="dot" style="background:#1a3a5c"></span>Kunden</div>
+  <div class="tab" onclick="showTab('checkliste')"><span class="dot" style="background:#8a6a1f"></span>Checkliste</div>
+  <div class="tab" onclick="showTab('chat')"><span class="dot" style="background:#4a2d7a"></span>Assistent</div>
+</div>
+
+<div class="main">
+
+<!-- DASHBOARD -->
+<div class="page active" id="tab-dashboard">
+  <div class="dash-grid" id="dashStats"></div>
+  <div id="dashReminderSection"></div>
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Fehlende Unterlagen — <span id="dashMonatLabel" style="color:var(--warn)"></span></div>
+      <div id="dashFehlend"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Bereit für Abrechnung — <span id="dashMonatLabel2" style="color:var(--accent)"></span></div>
+      <div id="dashBereit"></div>
+    </div>
+  </div>
+</div>
+
+<!-- UNTERLAGEN -->
+<div class="page" id="tab-unterlagen">
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent-light);border:1.5px solid var(--accent-mid)"></div>Liegt vor</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--danger-light);border:1.5px solid var(--danger)"></div>Fehlt</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--warn-light);border:1.5px solid var(--warn)"></div>Ausstehend</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--bg);border:1.5px solid var(--border)"></div>N/A</div>
+    <div class="legend-item"><div style="width:12px;height:12px;border-radius:50%;background:var(--danger)"></div>Erinnerung überfällig</div>
+    <div class="legend-item"><div style="width:12px;height:12px;border-radius:50%;background:var(--warn)"></div>Erinnerung fällig</div>
+  </div>
+  <div class="monat-switch">
+    <button class="monat-switch-btn active" id="switchCurrent" onclick="switchUnterlagenMonat('current')">Laufender Monat: <span id="switchCurrentLabel"></span></button>
+    <button class="monat-switch-btn" id="switchNext" onclick="switchUnterlagenMonat('next')">Folgemonat: <span id="switchNextLabel"></span></button>
+  </div>
+  <div class="unterlagen-toolbar">
+    <input type="text" id="unterlagenSearch" placeholder="Kunde suchen…" style="width:200px" oninput="renderUnterlagen()">
+    <select id="unterlagenFilter" onchange="renderUnterlagen()">
+      <option value="">Alle Typen</option>
+      <option value="gkv">GKV</option><option value="pkv">PKV</option><option value="privat">Privat</option>
+    </select>
+    <select id="unterlagenStatus" onchange="renderUnterlagen()">
+      <option value="">Alle Status</option>
+      <option value="fehlt">Fehlt</option><option value="ausstehend">Ausstehend</option><option value="ok">Vollständig</option>
+    </select>
+    <div style="flex:1"></div>
+    <div id="unterlagenProgress" style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text3)"></div>
+    <button class="btn primary" onclick="autoFillNextMonth()">Folgemonat vorbereiten</button>
+    <button class="btn" onclick="exportUnterlagenCSV()">CSV</button>
+  </div>
+  <div id="unterlagenMatrix"></div>
+</div>
+
+<!-- KUNDEN -->
+<div class="page" id="tab-kunden">
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
+    <input type="text" id="kundeSearch" placeholder="Suchen…" style="width:200px" oninput="renderKunden()">
+    <select id="kundeFilter" onchange="renderKunden()">
+      <option value="">Alle Typen</option>
+      <option value="gkv">GKV</option><option value="pkv">PKV</option><option value="privat">Privat</option>
+    </select>
+    <button class="btn primary" onclick="openKundeModal()">+ Neuer Kunde</button>
+    <button class="btn warn-btn" onclick="document.getElementById('pdfImportInput').click()">📄 heimbas-PDF importieren</button>
+    <input type="file" id="pdfImportInput" accept=".pdf" style="display:none" onchange="handlePdfImport(event)">
+    <button class="btn" onclick="exportKundenCSV()">CSV</button>
+    <div style="flex:1"></div>
+    <span id="kundeCount" style="font-size:12px;color:var(--text3)"></span>
+  </div>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>heimbas-Nr.</th><th>Kürzel</th><th>Typ</th><th>Kasse</th><th>Eintrittsdatum</th><th>PG</th><th>Leistungsprofil</th><th></th></tr></thead>
+        <tbody id="kundeTable"></tbody>
+      </table>
+      <div class="empty-state" id="kundeEmpty" style="display:none"><div class="icon">👤</div>Noch keine Kunden erfasst.</div>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKLISTE -->
+<div class="page" id="tab-checkliste">
+  <div class="monat-header">
+    <div class="monat-nav">
+      <button class="monat-btn" onclick="changeMonat(-1)">←</button>
+      <div class="monat-label" id="monatLabel"></div>
+      <button class="monat-btn" onclick="changeMonat(1)">→</button>
+    </div>
+    <div class="progress-bar-wrap" style="flex:1;max-width:300px">
+      <div class="progress-bar green" id="progressBar" style="width:0%"></div>
+    </div>
+    <div id="progressLabel" style="font-size:12px;color:var(--text3);white-space:nowrap"></div>
+    <button class="btn small" onclick="resetChecklist()">Zurücksetzen</button>
+  </div>
+  <div id="checklist"></div>
+</div>
+
+<!-- CHAT -->
+<div class="page" id="tab-chat">
+  <div class="dsgvo-banner">🔒 <strong>Datenschutzhinweis:</strong> Bitte keine vollständigen Namen, Versichertennummern oder Diagnosen eingeben. Kürzel oder allgemeine Beschreibungen verwenden.</div>
+  <div class="chat-layout">
+    <div class="chat-area">
+      <div class="chat-messages" id="chatMessages">
+        <div class="msg bot"><div class="msg-avatar">HC</div><div class="msg-bubble">Hallo! Ich bin Ihr HOMECARE-Abrechnungsassistent. Ich kenne Ihre Abläufe mit <strong>heimbas</strong>, <strong>AS Bremen</strong> und den Paragraphen §36, §39, §45b.<br><br>Wie kann ich helfen?</div></div>
+      </div>
+      <div class="chat-input-area">
+        <textarea class="chat-input" id="chatInput" placeholder="Frage stellen…" rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="btn-send" id="sendBtn" onclick="sendMessage()">↑</button>
+      </div>
+    </div>
+    <div>
+      <div class="tip-card">
+        <h4>Schnellfragen</h4>
+        <button class="tip-btn" onclick="askTip('Welche Unterlagen brauche ich für §36 bei GKV?')">§36 GKV – Unterlagen</button>
+        <button class="tip-btn" onclick="askTip('Was ist der Unterschied zwischen §36 und §39?')">§36 vs. §39 erklären</button>
+        <button class="tip-btn" onclick="askTip('Wie stelle ich einen Kostenvoranschlag für §45b aus?')">KVA §45b erstellen</button>
+        <button class="tip-btn" onclick="askTip('Was passiert wenn eine Genehmigung abläuft?')">Genehmigung abgelaufen</button>
+        <button class="tip-btn" onclick="askTip('Welche Fristen bei der Abrechnung mit AS Bremen?')">Fristen AS Bremen</button>
+        <button class="tip-btn" onclick="askTip('Was ist eine Abtretungserklärung?')">Abtretungserklärung</button>
+        <button class="tip-btn" onclick="askTip('Wie funktioniert die DTA-Übermittlung an AS Bremen?')">DTA-Übermittlung</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div></div><!-- /main /appShell -->
+
+<!-- PDF IMPORT MODAL -->
+<div class="modal-bg" id="pdfImportModal">
+  <div class="modal" style="width:640px">
+    <h2>📄 heimbas-Import — Eintrittsstatistik</h2>
+    <div id="pdfImportStats" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:16px;font-size:13px;line-height:1.8;"></div>
+    <div id="pdfImportTable" style="margin-bottom:16px;max-height:320px;overflow-y:auto;"></div>
+    <div id="pdfImportNote" style="font-size:12px;color:var(--text3);margin-bottom:16px;padding:10px 12px;background:var(--gold-light);border-radius:var(--radius);border:1px solid #e8d090;display:none"></div>
+    <div class="form-actions">
+      <button class="btn" onclick="closePdfImport()">Abbrechen</button>
+      <button class="btn primary" id="pdfImportConfirm" onclick="confirmPdfImport()">Kunden anlegen</button>
+    </div>
+  </div>
+</div>
+
+<!-- KUNDE MODAL -->
+<div class="modal-bg" id="kundeModal">
+  <div class="modal">
+    <h2 id="kundeModalTitle">Neuer Kunde</h2>
+    <div style="background:var(--info-light);border:1px solid #b5d4f4;border-radius:var(--radius);padding:10px 14px;font-size:12px;color:var(--info);margin-bottom:16px;">
+      🔒 Bitte <strong>keine vollständigen Namen oder Versichertennummern</strong> eingeben. Nur heimbas-Nr. und Kürzel verwenden.
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>heimbas-Nr. * <span style="font-weight:400;color:var(--text3)">(Hauptreferenz)</span></label>
+        <input type="text" id="kHeimbas" placeholder="z.B. HB-0042">
+      </div>
+      <div class="form-group">
+        <label>Kürzel * <span style="font-weight:400;color:var(--text3)">(max. 5 Zeichen, z.B. M.MU)</span></label>
+        <input type="text" id="kKuerzel" placeholder="M.MU" maxlength="5" style="text-transform:uppercase">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Kassentyp *</label>
+        <select id="kTyp" onchange="updateKassenField()">
+          <option value="gkv">GKV – Gesetzlich</option><option value="pkv">PKV – Privat</option><option value="privat">Privatzahler</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Eintrittsdatum *</label><input type="date" id="kEintritt"></div>
+    </div>
+    <div class="form-group" id="kKasseGrp">
+      <label>Kasse <span style="font-weight:400;color:var(--text3)">(Kassenname reicht, keine IK-Nr. nötig)</span></label>
+      <input type="text" id="kKasse" placeholder="z.B. AOK Bayern">
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Pflegegrad</label>
+        <select id="kPflegegrad"><option value="">–</option><option value="1">PG 1</option><option value="2">PG 2</option><option value="3">PG 3</option><option value="4">PG 4</option><option value="5">PG 5</option></select>
+      </div>
+      <div class="form-group"><label>Aktiv</label>
+        <select id="kAktiv"><option value="1">Aktiv</option><option value="0">Inaktiv / ausgetreten</option></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Leistungsprofil (welche Paragraphen / Leistungen?)</label>
+      <select id="kProfil" style="width:100%">
+        <option value="">Bitte wählen…</option>
+      </select>
+      <div id="kProfilDoks" style="margin-top:8px;font-size:12px;color:var(--text3);background:var(--surface2);border-radius:var(--radius);padding:8px 10px;display:none;line-height:1.7;"></div>
+    </div>
+    <div class="form-group"><label>Notizen</label><textarea id="kNotizen" rows="2" style="width:100%;resize:vertical"></textarea></div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeKundeModal()">Abbrechen</button>
+      <button class="btn primary" onclick="saveKunde()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- REMINDER MODAL -->
+<div class="modal-bg" id="reminderModal">
+  <div class="modal">
+    <h2>⏰ Erinnerung setzen</h2>
+    <div id="reminderModalInfo" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:20px;font-size:13px;line-height:1.6;"></div>
+    <div class="form-group">
+      <label>Antragsdatum (wann wurde beantragt / Frist gesetzt?)</label>
+      <input type="date" id="remAntragsDatum">
+    </div>
+    <div class="form-group">
+      <label>Erinnerung nach wie vielen Tagen ohne Rückmeldung?</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="number" id="remDays" value="10" min="1" max="90" style="width:80px">
+        <span style="font-size:13px;color:var(--text2)">Tagen</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:8px">
+          <button class="btn small" onclick="setRemDays(5)">5 Tage</button>
+          <button class="btn small" onclick="setRemDays(10)">10 Tage</button>
+          <button class="btn small" onclick="setRemDays(14)">14 Tage</button>
+          <button class="btn small" onclick="setRemDays(21)">21 Tage</button>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Hinweis / Aktion (z.B. „AOK anrufen, Ref.-Nr. …")</label>
+      <textarea id="remHinweis" rows="2" style="width:100%;resize:vertical" placeholder="z.B. Bei AOK Bayern anrufen: 089/12345 — nach Bewilligung §39 fragen"></textarea>
+    </div>
+    <div id="remCalcDisplay" style="font-size:12px;color:var(--text3);margin-bottom:16px;padding:8px 12px;background:var(--surface2);border-radius:var(--radius);border:1px solid var(--border);"></div>
+    <div class="form-actions">
+      <button class="btn danger" id="remDeleteBtn" style="display:none" onclick="deleteReminder()">Erinnerung löschen</button>
+      <button class="btn" onclick="closeReminderModal()">Abbrechen</button>
+      <button class="btn primary" onclick="saveReminder()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== AUTH =====================
+const PIN='1930';
+function doLogin(){
+  if(document.getElementById('loginPin').value===PIN){
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('appShell').style.display='block';
+    init();
+  } else {
+    document.getElementById('loginErr').style.display='block';
+    document.getElementById('loginPin').value='';
+  }
+}
+document.getElementById('loginPin').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+function logout(){location.reload();}
+
+// ===================== STATE =====================
+let kunden=[], unterlagen={}, checkState={}, reminders={};
+let currentCheckMonat=new Date().getMonth(), currentCheckJahr=new Date().getFullYear();
+let unterlagenMonat='current', editKundeIdx=-1, chatHistory=[];
+let currentRemKey='', bannerDismissed=false;
+
+const NOW=new Date(), CUR_M=NOW.getMonth(), CUR_Y=NOW.getFullYear();
+const NEXT_M=CUR_M===11?0:CUR_M+1, NEXT_Y=CUR_M===11?CUR_Y+1:CUR_Y;
+const MONATE=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+
+// Fixed leistungsprofil combinations — exactly what HOMECARE uses
+const LEISTUNGSPROFILE=[
+  {id:'p36',       label:'§36',              badge:'§36',       doks:['§36 Genehmigung','Kostenvoranschlag','Pflegevertrag']},
+  {id:'p45b',      label:'§45b',             badge:'§45b',      doks:['§45b Genehmigung','Kostenvoranschlag','Pflegevertrag']},
+  {id:'p36_45b',   label:'§36 + §45b',       badge:'§36+45b',   doks:['§36 Genehmigung','§45b Genehmigung','Kostenvoranschlag','Abtretungserklärung','Pflegevertrag']},
+  {id:'p36_39',    label:'§36 + §39',        badge:'§36+39',    doks:['§36 Genehmigung','§39 Genehmigung','Kostenvoranschlag','Abtretungserklärung','Pflegevertrag']},
+  {id:'p45b_39',   label:'§45b + §39',       badge:'§45b+39',   doks:['§45b Genehmigung','§39 Genehmigung','Kostenvoranschlag','Abtretungserklärung','Pflegevertrag']},
+  {id:'privat',    label:'Privat',           badge:'Privat',    doks:['Kostenvoranschlag','Pflegevertrag']},
+];
+function getProfilById(id){ return LEISTUNGSPROFILE.find(p=>p.id===id)||LEISTUNGSPROFILE[0]; }
+function getKundeDoks(k){
+  if(k.profilId){ const p=getProfilById(k.profilId); return p.doks; }
+  // Legacy fallback for old data
+  if(k.dokTypes&&k.dokTypes.length>0) return k.dokTypes;
+  const fallback={gkv:LEISTUNGSPROFILE[0].doks,pkv:['Kostenvoranschlag','Pflegevertrag'],privat:['Kostenvoranschlag','Pflegevertrag']};
+  return fallback[k.typ]||LEISTUNGSPROFILE[0].doks;
+}
+const STATUS_CYCLE=['ok','ausstehend','fehlt','na'];
+const STATUS_ICONS={ok:'✓',ausstehend:'⏳',fehlt:'✗',na:'–'};
+
+function load(){
+  kunden=JSON.parse(localStorage.getItem('hc2_kunden')||'[]');
+  unterlagen=JSON.parse(localStorage.getItem('hc2_unterlagen')||'{}');
+  checkState=JSON.parse(localStorage.getItem('hc2_checks')||'{}');
+  reminders=JSON.parse(localStorage.getItem('hc2_reminders')||'{}');
+}
+function save(){
+  localStorage.setItem('hc2_kunden',JSON.stringify(kunden));
+  localStorage.setItem('hc2_unterlagen',JSON.stringify(unterlagen));
+  localStorage.setItem('hc2_checks',JSON.stringify(checkState));
+  localStorage.setItem('hc2_reminders',JSON.stringify(reminders));
+}
+
+// ===================== REMINDER LOGIC =====================
+// reminder key: same as uKey but for reminders
+// reminder value: { antragsDatum, days, hinweis, snoozedUntil }
+
+function rKey(year,month,kundeId,docType){
+  return `r-${year}-${month}-${kundeId}-${docType.replace(/\s/g,'_')}`;
+}
+
+function getReminderStatus(rk){
+  const r=reminders[rk];
+  if(!r||!r.antragsDatum) return null;
+  const today=new Date(); today.setHours(0,0,0,0);
+  // Check snooze
+  if(r.snoozedUntil){
+    const snooze=new Date(r.snoozedUntil); snooze.setHours(0,0,0,0);
+    if(today<=snooze) return 'snoozed';
+  }
+  const antrag=new Date(r.antragsDatum); antrag.setHours(0,0,0,0);
+  const diffDays=Math.floor((today-antrag)/(1000*60*60*24));
+  const threshold=r.days||10;
+  if(diffDays>threshold+7) return 'overdue';   // severely overdue
+  if(diffDays>=threshold) return 'due';         // exactly at or past threshold
+  if(diffDays>=threshold-3) return 'soon';      // within 3 days of threshold
+  return 'ok';
+}
+
+function getAllActiveReminders(){
+  // Returns array of {rk, kundeId, docType, year, month, r, status, kunde, daysPast}
+  const results=[];
+  const today=new Date(); today.setHours(0,0,0,0);
+  kunden.filter(k=>k.aktiv!=='0').forEach(k=>{
+    [[CUR_Y,CUR_M+1],[NEXT_Y,NEXT_M+1]].forEach(([y,m])=>{
+      (getKundeDoks(k)).forEach(d=>{
+        const key=rKey(y,m,k.id,d);
+        const r=reminders[key];
+        if(!r||!r.antragsDatum) return;
+        const st=getReminderStatus(key);
+        if(!st||st==='ok'||st==='snoozed') return;
+        const antrag=new Date(r.antragsDatum); antrag.setHours(0,0,0,0);
+        const daysPast=Math.floor((today-antrag)/(1000*60*60*24));
+        results.push({rk:key,kundeId:k.id,docType:d,year:y,month:m,r,status:st,kunde:k,daysPast,threshold:r.days||10});
+      });
+    });
+  });
+  results.sort((a,b)=>b.daysPast-a.daysPast);
+  return results;
+}
+
+function snoozeReminder(rk, days=1){
+  if(!reminders[rk]) return;
+  const d=new Date(); d.setDate(d.getDate()+days);
+  reminders[rk].snoozedUntil=d.toISOString().split('T')[0];
+  save(); renderAll();
+}
+function snoozeAllReminders(){
+  getAllActiveReminders().forEach(({rk})=>snoozeReminder(rk,1));
+  closeLoginPopup();
+}
+
+function deleteReminder(){
+  if(currentRemKey && reminders[currentRemKey]){
+    delete reminders[currentRemKey];
+    save(); closeReminderModal(); renderAll();
+  }
+}
+
+// ===================== INIT =====================
+function init(){
+  load();
+  document.getElementById('currentMonthBadge').textContent=MONATE[CUR_M]+' '+CUR_Y;
+  document.getElementById('nextMonthBadge').textContent='Vorbereitung: '+MONATE[NEXT_M]+' '+NEXT_Y;
+  document.getElementById('switchCurrentLabel').textContent=MONATE[CUR_M];
+  document.getElementById('switchNextLabel').textContent=MONATE[NEXT_M];
+  renderAll();
+  // Show login popup if there are active reminders
+  const active=getAllActiveReminders();
+  if(active.length>0) showLoginPopup(active);
+  updateBell();
+}
+
+function renderAll(){
+  renderDashboard();
+  renderUnterlagen();
+  renderKunden();
+  renderChecklist();
+  updateFehlendBadge();
+  updateBell();
+  updateBanner();
+}
+
+// ===================== TABS =====================
+function showTab(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  ['dashboard','unterlagen','kunden','checkliste','chat'].forEach((n,i)=>{
+    if(n===name) document.querySelectorAll('.tab')[i].classList.add('active');
+  });
+  if(name==='checkliste') renderChecklist();
+  if(name==='unterlagen') renderUnterlagen();
+  if(name==='dashboard') renderDashboard();
+}
+
+// ===================== BELL / BANNER =====================
+function updateBell(){
+  const active=getAllActiveReminders();
+  const bc=document.getElementById('bellCount');
+  if(active.length>0){bc.textContent=active.length;bc.style.display='block';}
+  else bc.style.display='none';
+}
+
+function updateBanner(){
+  if(bannerDismissed) return;
+  const active=getAllActiveReminders().filter(r=>r.status==='overdue'||r.status==='due');
+  const banner=document.getElementById('reminderBanner');
+  const items=document.getElementById('reminderBannerItems');
+  if(active.length===0){banner.style.display='none';return;}
+  banner.style.display='block';
+  items.innerHTML=active.slice(0,5).map(({rk,kunde,docType,daysPast,threshold,status})=>
+    `<span class="rb-chip ${status==='overdue'?'':'warn'}" onclick="openReminderModal('${rk}')" title="${kunde.kasse||''} — ${docType}">
+      ${kunde.heimbas||kunde.kuerzel}: ${docType} (+${daysPast-threshold}d)
+    </span>`
+  ).join('')+(active.length>5?`<span style="font-size:12px;color:var(--text3)">+${active.length-5} weitere</span>`:'');
+}
+function dismissBanner(){bannerDismissed=true;document.getElementById('reminderBanner').style.display='none';}
+
+// ===================== LOGIN POPUP =====================
+function showLoginPopup(active){
+  const list=document.getElementById('popupReminderList');
+  list.innerHTML=active.map(({rk,kunde,docType,daysPast,threshold,r,status,month,year})=>{
+    const overThreshold=daysPast-threshold;
+    const label=status==='overdue'?`${overThreshold} Tage überfällig`:`${daysPast} / ${threshold} Tage`;
+    return `<div class="reminder-row ${status==='overdue'?'overdue':'due-soon'}" onclick="openReminderModal('${rk}')">
+      <div class="rem-days ${status==='overdue'?'overdue':'due-soon'}">${label}</div>
+      <div class="rem-info">
+        <div class="rem-name">${kunde.heimbas||kunde.kuerzel} <span class="badge ${kunde.typ}">${kunde.typ.toUpperCase()}</span></div>
+        <div class="rem-doc">${docType} · ${MONATE[month-1]} ${year} · ${kunde.kasse||'–'}</div>
+        ${r.hinweis?`<div class="rem-action">→ ${r.hinweis}</div>`:''}
+      </div>
+      <button class="rem-snooze" onclick="event.stopPropagation();snoozeReminder('${rk}',1)">+1 Tag</button>
+    </div>`;
+  }).join('');
+  document.getElementById('loginPopup').classList.add('open');
+}
+function closeLoginPopup(){document.getElementById('loginPopup').classList.remove('open');}
+
+// ===================== REMINDER MODAL =====================
+let currentRemKunde=null, currentRemDoc='';
+function openReminderModal(rk){
+  currentRemKey=rk;
+  // Parse key: r-year-month-kundeId-docType
+  const parts=rk.replace(/^r-/,'').split('-');
+  const year=parseInt(parts[0]), month=parseInt(parts[1]), kundeId=parseInt(parts[2]);
+  const docType=parts.slice(3).join('-').replace(/_/g,' ');
+  currentRemKunde=kunden.find(k=>k.id===kundeId);
+  currentRemDoc=docType;
+  const r=reminders[rk]||{};
+  document.getElementById('reminderModalInfo').innerHTML=
+    `<strong>${currentRemKunde?(currentRemKunde.heimbas||currentRemKunde.kuerzel):'Unbekannt'}</strong><br>
+     Dokument: <strong>${docType}</strong><br>
+     Kasse: ${currentRemKunde?.kasse||'–'} · ${MONATE[month-1]} ${year}`;
+  document.getElementById('remAntragsDatum').value=r.antragsDatum||new Date().toISOString().split('T')[0];
+  document.getElementById('remDays').value=r.days||10;
+  document.getElementById('remHinweis').value=r.hinweis||'';
+  document.getElementById('remDeleteBtn').style.display=r.antragsDatum?'block':'none';
+  updateRemCalc();
+  document.getElementById('reminderModal').classList.add('open');
+}
+function closeReminderModal(){document.getElementById('reminderModal').classList.remove('open');}
+function setRemDays(n){document.getElementById('remDays').value=n;updateRemCalc();}
+function updateRemCalc(){
+  const d=document.getElementById('remAntragsDatum').value;
+  const days=parseInt(document.getElementById('remDays').value)||10;
+  if(!d){document.getElementById('remCalcDisplay').textContent='';return;}
+  const antrag=new Date(d);
+  const faellig=new Date(antrag); faellig.setDate(faellig.getDate()+days);
+  const today=new Date(); today.setHours(0,0,0,0); antrag.setHours(0,0,0,0); faellig.setHours(0,0,0,0);
+  const daysLeft=Math.floor((faellig-today)/(1000*60*60*24));
+  const past=Math.floor((today-antrag)/(1000*60*60*24));
+  let msg=`Antrag gestellt: ${antrag.toLocaleDateString('de-DE')} (vor ${past} Tagen) — Erinnerung fällig am: ${faellig.toLocaleDateString('de-DE')}`;
+  if(daysLeft<0) msg+=` <span style="color:var(--danger);font-weight:500">(${Math.abs(daysLeft)} Tage überfällig!)</span>`;
+  else if(daysLeft===0) msg+=` <span style="color:var(--warn);font-weight:500">(heute fällig)</span>`;
+  else msg+=` <span style="color:var(--accent)">(in ${daysLeft} Tagen)</span>`;
+  document.getElementById('remCalcDisplay').innerHTML=msg;
+}
+document.addEventListener('change',e=>{
+  if(e.target.id==='remAntragsDatum'||e.target.id==='remDays') updateRemCalc();
+});
+function saveReminder(){
+  if(!currentRemKey){closeReminderModal();return;}
+  reminders[currentRemKey]={
+    antragsDatum:document.getElementById('remAntragsDatum').value,
+    days:parseInt(document.getElementById('remDays').value)||10,
+    hinweis:document.getElementById('remHinweis').value.trim(),
+  };
+  save(); closeReminderModal(); renderAll();
+}
+
+// ===================== UNTERLAGEN =====================
+function uKey(year,month,kundeId,docType){return `${year}-${month}-${kundeId}-${docType.replace(/\s/g,'_')}`;}
+function getUStatus(year,month,kundeId,docType){return unterlagen[uKey(year,month,kundeId,docType)]||'fehlt';}
+function setUStatus(year,month,kundeId,docType,status){unterlagen[uKey(year,month,kundeId,docType)]=status;save();}
+function getMonatCoords(){return unterlagenMonat==='current'?[CUR_Y,CUR_M+1]:[NEXT_Y,NEXT_M+1];}
+
+function switchUnterlagenMonat(which){
+  unterlagenMonat=which;
+  document.getElementById('switchCurrent').classList.toggle('active',which==='current');
+  document.getElementById('switchNext').classList.toggle('active',which==='next');
+  renderUnterlagen();
+}
+
+function renderUnterlagen(){
+  const [year,month]=getMonatCoords();
+  const search=document.getElementById('unterlagenSearch').value.toLowerCase();
+  const typeFilter=document.getElementById('unterlagenFilter').value;
+  const statusFilter=document.getElementById('unterlagenStatus').value;
+
+  let list=kunden.filter(k=>{
+    if(k.aktiv==='0') return false;
+    const nameMatch=((k.heimbas||'')+' '+(k.kuerzel||'')).toLowerCase().includes(search);
+    return nameMatch&&(!typeFilter||k.typ===typeFilter);
+  });
+
+  if(statusFilter){
+    list=list.filter(k=>{
+      const docs=getKundeDoks(k);
+      if(statusFilter==='ok') return docs.every(d=>getUStatus(year,month,k.id,d)==='ok');
+      if(statusFilter==='fehlt') return docs.some(d=>getUStatus(year,month,k.id,d)==='fehlt');
+      if(statusFilter==='ausstehend') return docs.some(d=>getUStatus(year,month,k.id,d)==='ausstehend');
+      return true;
+    });
+  }
+
+  const container=document.getElementById('unterlagenMatrix');
+  if(list.length===0){container.innerHTML='<div class="empty-state"><div class="icon">📋</div>Keine Kunden gefunden.</div>';document.getElementById('unterlagenProgress').innerHTML='';return;}
+
+  const allDocTypes=[...new Set(list.flatMap(k=>getKundeDoks(k)))];
+  const gridCols=`220px 60px ${allDocTypes.map(()=>'1fr').join(' ')}`;
+
+  let totalDocs=0,okDocs=0;
+  list.forEach(k=>(getKundeDoks(k)).forEach(d=>{totalDocs++;if(getUStatus(year,month,k.id,d)==='ok')okDocs++;}));
+  const pct=totalDocs>0?Math.round(okDocs/totalDocs*100):0;
+  document.getElementById('unterlagenProgress').innerHTML=
+    `<div class="progress-bar-wrap" style="width:120px"><div class="progress-bar ${pct>80?'green':'orange'}" style="width:${pct}%"></div></div><span>${okDocs}/${totalDocs} (${pct}%)</span>`;
+
+  let html=`<div class="dok-matrix-header" style="grid-template-columns:${gridCols};padding:0 12px 6px">
+    <div>Kunde</div><div></div>
+    ${allDocTypes.map(d=>`<div style="font-size:10px;text-align:center;line-height:1.3">${d}</div>`).join('')}
+  </div>`;
+
+  list.forEach(k=>{
+    const docs=getKundeDoks(k);
+    // Check if row has any active reminder
+    const rowHasReminder=docs.some(d=>{
+      const st=getReminderStatus(rKey(year,month,k.id,d));
+      return st==='overdue'||st==='due'||st==='soon';
+    });
+    html+=`<div class="dok-matrix-row${rowHasReminder?' has-reminder':''}" style="grid-template-columns:${gridCols}">
+      <div class="dok-cell left">
+        <div>
+          <div style="font-weight:500;font-size:13px">${k.heimbas||k.kuerzel}</div>
+          ${k.heimbas?`<div style="font-size:11px;color:var(--text3)">${k.heimbas}${k.kasse?' · '+k.kasse:''}</div>`:''}
+        </div>
+      </div>
+      <div class="dok-cell"><span class="badge ${k.typ}">${k.typ.toUpperCase()}</span></div>
+      ${allDocTypes.map(d=>{
+        if(!docs.includes(d)) return `<div class="dok-cell"><div class="status-toggle na">–</div></div>`;
+        const st=getUStatus(year,month,k.id,d);
+        const remKey=rKey(year,month,k.id,d);
+        const remSt=getReminderStatus(remKey);
+        const hasReminder=reminders[remKey]&&reminders[remKey].antragsDatum;
+        const overdue=remSt==='overdue'||remSt==='due';
+        const soon=remSt==='soon';
+        return `<div class="dok-cell" style="flex-direction:column;gap:2px">
+          <div class="status-toggle ${st}${overdue?' overdue-ring':''}" title="${d}: ${st}" onclick="cycleStatus(${k.id},'${d.replace(/'/g,'\\\'')}')">${STATUS_ICONS[st]}${hasReminder?`<span class="reminder-dot${soon&&!overdue?' warn':''}"></span>`:''}</div>
+          <button class="set-reminder-btn" onclick="openReminderModal('${remKey}')">${hasReminder?'✏️':'⏰'}</button>
+        </div>`;
+      }).join('')}
+    </div>`;
+  });
+
+  container.innerHTML=html;
+  updateFehlendBadge();
+}
+
+function cycleStatus(kundeId,docType){
+  const [year,month]=getMonatCoords();
+  const cur=getUStatus(year,month,kundeId,docType);
+  const next=STATUS_CYCLE[(STATUS_CYCLE.indexOf(cur)+1)%STATUS_CYCLE.length];
+  setUStatus(year,month,kundeId,docType,next);
+  // If set to "ok", remove reminder
+  if(next==='ok'){
+    const key=rKey(year,month,kundeId,docType);
+    if(reminders[key]) delete reminders[key];
+    save();
+  }
+  renderUnterlagen(); renderDashboard();
+}
+
+function autoFillNextMonth(){
+  const aktiveKunden=kunden.filter(k=>k.aktiv!=='0');
+  let filled=0;
+  aktiveKunden.forEach(k=>{
+    (getKundeDoks(k)).forEach(d=>{
+      if(!unterlagen[uKey(NEXT_Y,NEXT_M+1,k.id,d)]){
+        unterlagen[uKey(NEXT_Y,NEXT_M+1,k.id,d)]='fehlt';
+        filled++;
+      }
+    });
+  });
+  save(); switchUnterlagenMonat('next');
+  alert(`Folgemonat (${MONATE[NEXT_M]}) vorbereitet: ${filled} Einträge angelegt.`);
+}
+
+function updateFehlendBadge(){
+  let fehlend=0;
+  kunden.filter(k=>k.aktiv!=='0').forEach(k=>(getKundeDoks(k)).forEach(d=>{if(getUStatus(CUR_Y,CUR_M+1,k.id,d)==='fehlt')fehlend++;}));
+  const badge=document.getElementById('fehlendCount');
+  if(fehlend>0){badge.textContent=fehlend;badge.style.display='inline-block';}else badge.style.display='none';
+}
+
+function exportUnterlagenCSV(){
+  const [year,month]=getMonatCoords();
+  const rows=[['heimbas-Nr.','Kürzel','Typ','Kasse','Dokument','Status','Monat','Erinnerung','Hinweis']];
+  kunden.filter(k=>k.aktiv!=='0').forEach(k=>{
+    (getKundeDoks(k)).forEach(d=>{
+      const r=reminders[rKey(year,month,k.id,d)]||{};
+      rows.push([k.heimbas||'',k.kuerzel||'',k.typ.toUpperCase(),k.kasse||'',d,getUStatus(year,month,k.id,d),`${MONATE[month-1]} ${year}`,r.antragsDatum||'',r.hinweis||'']);
+    });
+  });
+  downloadCSV(rows.map(r=>r.map(v=>`"${v}"`).join(';')).join('\n'),`unterlagen_${year}_${month}.csv`);
+}
+
+// ===================== DASHBOARD =====================
+function renderDashboard(){
+  const aktive=kunden.filter(k=>k.aktiv!=='0');
+  const gkv=aktive.filter(k=>k.typ==='gkv').length,pkv=aktive.filter(k=>k.typ==='pkv').length,priv=aktive.filter(k=>k.typ==='privat').length;
+  let fehlend=0,ausstehend=0,ok=0;
+  aktive.forEach(k=>(getKundeDoks(k)).forEach(d=>{
+    const st=getUStatus(CUR_Y,CUR_M+1,k.id,d);
+    if(st==='fehlt')fehlend++;else if(st==='ausstehend')ausstehend++;else if(st==='ok')ok++;
+  }));
+  const activeRem=getAllActiveReminders();
+  document.getElementById('dashStats').innerHTML=`
+    <div class="stat-card"><div class="num">${aktive.length}</div><div class="lbl">Aktive Kunden</div><div class="sublbl">${gkv} GKV · ${pkv} PKV · ${priv} Privat</div></div>
+    <div class="stat-card"><div class="num" style="color:var(--danger)">${fehlend}</div><div class="lbl">Unterlagen fehlen</div><div class="sublbl">${MONATE[CUR_M]} ${CUR_Y}</div></div>
+    <div class="stat-card"><div class="num" style="color:var(--warn)">${ausstehend}</div><div class="lbl">Ausstehend</div><div class="sublbl">Genehmigungen beantragt</div></div>
+    <div class="stat-card"><div class="num" style="color:${activeRem.length>0?'var(--danger)':'var(--accent)'}">🔔 ${activeRem.length}</div><div class="lbl">Erinnerungen</div><div class="sublbl">${activeRem.length>0?'Nachfassen nötig':'Alles im Plan'}</div></div>
+  `;
+  document.getElementById('dashMonatLabel').textContent=MONATE[CUR_M]+' '+CUR_Y;
+  document.getElementById('dashMonatLabel2').textContent=MONATE[CUR_M]+' '+CUR_Y;
+
+  // Reminder section in dashboard
+  const remSection=document.getElementById('dashReminderSection');
+  const overdueRem=activeRem.filter(r=>r.status==='overdue'||r.status==='due');
+  const soonRem=activeRem.filter(r=>r.status==='soon');
+  if(activeRem.length===0){remSection.innerHTML='';return;}
+
+  let remHtml='';
+  if(overdueRem.length>0){
+    remHtml+=`<div class="reminder-card" style="margin-bottom:16px">
+      <div class="card-title" style="color:var(--danger);margin-bottom:12px">🔴 Nachfassen erforderlich (${overdueRem.length})</div>
+      ${overdueRem.map(({rk,kunde,docType,daysPast,threshold,r,status,month,year})=>`
+        <div class="reminder-row ${status==='overdue'?'overdue':'due-soon'}" onclick="openReminderModal('${rk}')">
+          <div class="rem-days ${status==='overdue'?'overdue':'due-soon'}">${status==='overdue'?`+${daysPast-threshold}d`:`${daysPast}d`}</div>
+          <div class="rem-info">
+            <div class="rem-name">${kunde.heimbas||kunde.kuerzel}</div>
+            <div class="rem-doc">${docType} · <strong>${kunde.kasse||'–'}</strong> · ${MONATE[month-1]} ${year}</div>
+            ${r.hinweis?`<div class="rem-action">→ ${r.hinweis}</div>`:''}
+          </div>
+          <button class="rem-snooze" onclick="event.stopPropagation();snoozeReminder('${rk}',1)">+1 Tag</button>
+          <button class="rem-snooze" style="margin-left:4px" onclick="event.stopPropagation();snoozeReminder('${rk}',7)">+7 Tage</button>
+        </div>`).join('')}
+    </div>`;
+  }
+  if(soonRem.length>0){
+    remHtml+=`<div class="reminder-card warn-card" style="margin-bottom:16px">
+      <div class="card-title" style="color:var(--warn);margin-bottom:12px">🟡 Bald fällig (${soonRem.length})</div>
+      ${soonRem.map(({rk,kunde,docType,daysPast,threshold,r,month,year})=>`
+        <div class="reminder-row due-soon" onclick="openReminderModal('${rk}')">
+          <div class="rem-days due-soon">${daysPast}/${threshold}d</div>
+          <div class="rem-info">
+            <div class="rem-name">${kunde.heimbas||kunde.kuerzel}</div>
+            <div class="rem-doc">${docType} · ${kunde.kasse||'–'} · ${MONATE[month-1]} ${year}</div>
+            ${r.hinweis?`<div class="rem-action">→ ${r.hinweis}</div>`:''}
+          </div>
+        </div>`).join('')}
+    </div>`;
+  }
+  remSection.innerHTML=remHtml;
+
+  // Fehlend / Bereit
+  const fehlendItems=[];
+  aktive.forEach(k=>(getKundeDoks(k)).forEach(d=>{
+    const st=getUStatus(CUR_Y,CUR_M+1,k.id,d);
+    if(st==='fehlt'||st==='ausstehend') fehlendItems.push({k,d,st});
+  }));
+  const fehlendEl=document.getElementById('dashFehlend');
+  fehlendEl.innerHTML=fehlendItems.length===0
+    ?'<div class="empty-state" style="padding:20px 0"><div class="icon">✅</div>Alle vollständig!</div>'
+    :fehlendItems.slice(0,8).map(({k,d,st})=>`<div class="alert-item"><div class="alert-dot ${st==='fehlt'?'red':'orange'}"></div><div class="alert-text">${k.heimbas||k.kuerzel}<div class="alert-sub">${d} · <span class="badge ${st}">${st==='fehlt'?'Fehlt':'Ausstehend'}</span></div></div></div>`).join('')
+    +(fehlendItems.length>8?`<div style="font-size:12px;color:var(--text3);padding:8px 0">… +${fehlendItems.length-8} weitere</div>`:'');
+
+  const bereitKunden=aktive.filter(k=>(getKundeDoks(k)).every(d=>getUStatus(CUR_Y,CUR_M+1,k.id,d)==='ok'));
+  const bereitEl=document.getElementById('dashBereit');
+  bereitEl.innerHTML=bereitKunden.length===0
+    ?'<div class="empty-state" style="padding:20px 0"><div class="icon">📋</div>Noch keine Kunden vollständig.</div>'
+    :bereitKunden.slice(0,8).map(k=>`<div class="alert-item"><div class="alert-dot green"></div><div class="alert-text">${k.heimbas||k.kuerzel} <div class="alert-sub"><span class="badge ${k.typ}">${k.typ.toUpperCase()}</span> · ${k.kasse||'–'}</div></div></div>`).join('')
+    +(bereitKunden.length>8?`<div style="font-size:12px;color:var(--text3);padding:8px 0">… +${bereitKunden.length-8} weitere</div>`:'');
+}
+
+// ===================== KUNDEN =====================
+function renderKunden(){
+  const search=document.getElementById('kundeSearch').value.toLowerCase();
+  const filter=document.getElementById('kundeFilter').value;
+  let list=kunden.filter(k=>((k.heimbas||'')+' '+(k.kuerzel||'')+' '+(k.kasse||'')).toLowerCase().includes(search)&&(!filter||k.typ===filter));
+  const tbody=document.getElementById('kundeTable'),empty=document.getElementById('kundeEmpty');
+  document.getElementById('kundeCount').textContent=list.length+' Kunden';
+  if(list.length===0){tbody.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  tbody.innerHTML=list.map(k=>{
+    const ri=kunden.indexOf(k);
+    const isNeu=k.eintritt&&(NOW-new Date(k.eintritt))<30*24*60*60*1000; // Neu-Badge für 30 Tage
+    return `<tr>
+      <td style="font-family:monospace;font-weight:500">${k.heimbas||'–'}${isNeu?' <span class="badge" style="background:var(--info-light);color:var(--info);font-size:10px">Neu</span>':''}</td>
+      <td style="font-weight:500;letter-spacing:0.5px">${k.kuerzel||'–'}</td>
+      <td><span class="badge ${k.typ}">${k.typ.toUpperCase()}</span></td>
+      <td>${k.kasse||'–'}</td>
+      <td>${k.eintritt?new Date(k.eintritt).toLocaleDateString('de-DE'):'–'}</td>
+      <td>${k.pflegegrad?'PG '+k.pflegegrad:'–'}</td>
+      <td style="font-size:12px">${k.profilId?`<span style="background:var(--info-light);color:var(--info);padding:2px 9px;border-radius:20px;font-weight:500">${getProfilById(k.profilId).label}</span>`:'<span style="color:var(--text3)">–</span>'}</td>
+      <td style="white-space:nowrap"><button class="btn small" onclick="editKunde(${ri})">Bearb.</button> <button class="btn small danger" onclick="deleteKunde(${ri})">×</button></td>
+    </tr>`;
+  }).join('');
+}
+function initProfilSelect(){
+  const sel=document.getElementById('kProfil');
+  sel.innerHTML='<option value="">Bitte wählen…</option>'+LEISTUNGSPROFILE.map(p=>`<option value="${p.id}">${p.label}</option>`).join('');
+  sel.onchange=updateProfilPreview;
+}
+function updateProfilPreview(){
+  const id=document.getElementById('kProfil').value;
+  const preview=document.getElementById('kProfilDoks');
+  if(!id){preview.style.display='none';return;}
+  const p=getProfilById(id);
+  preview.style.display='block';
+  preview.innerHTML='<strong>Enthaltene Unterlagen:</strong> '+p.doks.join(' · ');
+}
+function openKundeModal(idx=-1){
+  editKundeIdx=idx;
+  document.getElementById('kundeModalTitle').textContent=idx>=0?'Kunde bearbeiten':'Neuer Kunde';
+  const k=idx>=0?kunden[idx]:{};
+  document.getElementById('kHeimbas').value=k.heimbas||'';
+  document.getElementById('kKuerzel').value=k.kuerzel||'';
+  document.getElementById('kKasse').value=k.kasse||'';
+  document.getElementById('kNotizen').value=k.notizen||'';
+  document.getElementById('kTyp').value=k.typ||'gkv';
+  document.getElementById('kEintritt').value=k.eintritt||NOW.toISOString().split('T')[0];
+  document.getElementById('kPflegegrad').value=k.pflegegrad||'';
+  document.getElementById('kAktiv').value=k.aktiv!==undefined?k.aktiv:'1';
+  initProfilSelect();
+  document.getElementById('kProfil').value=k.profilId||'';
+  updateProfilPreview();
+  document.getElementById('kundeModal').classList.add('open');
+}
+function editKunde(idx){openKundeModal(idx);}
+function closeKundeModal(){document.getElementById('kundeModal').classList.remove('open');}
+function updateKassenField(){
+  const typ=document.getElementById('kTyp').value;
+  document.getElementById('kKasseGrp').style.display=typ==='privat'?'none':'block';
+  // Auto-select "Privat" profile when switching to Privatzahler
+  if(typ==='privat'&&editKundeIdx<0){
+    document.getElementById('kProfil').value='privat';
+    updateProfilPreview();
+  }
+}
+function saveKunde(){
+  const profilId=document.getElementById('kProfil').value;
+  if(!profilId){alert('Bitte ein Leistungsprofil auswählen.');return;}
+  const k={
+    heimbas:document.getElementById('kHeimbas').value.trim(),
+    kuerzel:document.getElementById('kKuerzel').value.trim().toUpperCase(),
+    typ:document.getElementById('kTyp').value,
+    eintritt:document.getElementById('kEintritt').value,
+    kasse:document.getElementById('kKasse').value.trim(),
+    pflegegrad:document.getElementById('kPflegegrad').value,
+    aktiv:document.getElementById('kAktiv').value,
+    notizen:document.getElementById('kNotizen').value.trim(),
+    profilId,
+  };
+  if(!k.heimbas||!k.kuerzel){alert('Bitte heimbas-Nr. und Kürzel eingeben.');return;}
+  if(editKundeIdx>=0){k.id=kunden[editKundeIdx].id;kunden[editKundeIdx]={...kunden[editKundeIdx],...k};}
+  else{k.id=Date.now();kunden.push(k);}
+  save();closeKundeModal();renderAll();
+}
+function deleteKunde(idx){if(!confirm('Kunde wirklich löschen?'))return;kunden.splice(idx,1);save();renderAll();}
+function exportKundenCSV(){
+  const h=['heimbas-Nr.','Kürzel','Typ','Kasse','Eintrittsdatum','Pflegegrad','Leistungsprofil'];
+  const rows=kunden.map(k=>[k.heimbas||'',k.kuerzel||'',k.typ.toUpperCase(),k.kasse||'',k.eintritt||'',k.pflegegrad?'PG '+k.pflegegrad:'',k.profilId?getProfilById(k.profilId).label:''].map(v=>`"${v}"`).join(';'));
+  downloadCSV([h.join(';'),...rows].join('\n'),'homecare_kunden.csv');
+}
+
+// ===================== CHECKLISTE =====================
+const CHECKLIST_ITEMS=[
+  {cat:'heimbas',items:[
+    {id:'hb1',text:'Abrechnungsdaten aus heimbas exportieren',sub:'Alle aktiven Kunden, Leistungsnachweise kontrollieren'},
+    {id:'hb2',text:'Eintrittsstatistik auf Vollständigkeit prüfen',sub:'Neue Kunden des Monats in heimbas eingetragen?'},
+    {id:'hb3',text:'DTA-Datei aus heimbas erzeugen (GKV)',sub:'Für alle GKV-Kunden'},
+    {id:'hb4',text:'Factoring-Datei erstellen',sub:'Falls Factoring-Vereinbarung mit AS Bremen besteht'},
+  ]},
+  {cat:'Unterlagen §36 / §39 / §45b prüfen',items:[
+    {id:'ul1',text:'§36 Genehmigungen alle vollständig?',sub:'Für alle GKV-Kunden kontrollieren'},
+    {id:'ul2',text:'§39 Genehmigungen vollständig?',sub:'Kurzzeitpflege / Verhinderungspflege'},
+    {id:'ul3',text:'§45b Genehmigungen vollständig?',sub:'Entlastungsbetrag-Belege prüfen'},
+    {id:'ul4',text:'Kostenvoranschläge aktuell und genehmigt?',sub:'Alle Kunden — GKV, PKV, Privat'},
+    {id:'ul5',text:'Abtretungserklärungen vorhanden?',sub:'Insbesondere bei Factoring über AS Bremen'},
+    {id:'ul6',text:'Pflegevertragen aktuell?',sub:'Keine abgelaufenen Vereinbarungen'},
+  ]},
+  {cat:'AS Bremen',items:[
+    {id:'as1',text:'DTA-Datei per E-Mail an AS Bremen senden',sub:'Betreff: DTA [Monat/Jahr] HOMECARE'},
+    {id:'as2',text:'Factoring-Datei übermitteln',sub:'E-Mail und ggf. postalisch'},
+    {id:'as3',text:'Eingangsbestätigung von AS Bremen abwarten',sub:'Rückmeldung innerhalb 2–3 Werktage'},
+    {id:'as4',text:'Auszahlungsnachweis prüfen',sub:'Abgleich mit erwarteten Beträgen'},
+  ]},
+  {cat:'PKV & Privat',items:[
+    {id:'pk1',text:'PKV-Rechnungen mit Belegen versenden',sub:'Arztverordnung, Pflegevertrag beifügen'},
+    {id:'pk2',text:'Privatzahler-Rechnungen versenden',sub:'Direkt an Kunden'},
+    {id:'pk3',text:'Offene Rechnungen Vormonat nachfassen',sub:'Rückläufer, Ablehnungen klären'},
+  ]},
+  {cat:'Vorbereitung Folgemonat',items:[
+    {id:'vm1',text:'Ablaufende §36 / §39 / §45b Genehmigungen identifizieren',sub:'Mind. 2–3 Wochen vor Ablauf neu beantragen'},
+    {id:'vm2',text:'Neue Genehmigungsanträge stellen',sub:'Rechtzeitig einreichen — Erinnerungen in App setzen'},
+    {id:'vm3',text:'Neue Kunden: KVA und Pflegevertrag',sub:'Vor Leistungsbeginn genehmigen lassen'},
+    {id:'vm4',text:'Unterlagen-Matrix für Folgemonat prüfen',sub:'Tab „Unterlagen" → Folgemonat umschalten'},
+  ]},
+];
+function getCheckKey(id){return `${currentCheckJahr}-${currentCheckMonat+1}-${id}`;}
+function renderChecklist(){
+  document.getElementById('monatLabel').textContent=MONATE[currentCheckMonat]+' '+currentCheckJahr;
+  const container=document.getElementById('checklist');container.innerHTML='';
+  let total=0,done=0;
+  CHECKLIST_ITEMS.forEach(cat=>{
+    const d=document.createElement('div');d.className='check-category';d.textContent=cat.cat;container.appendChild(d);
+    cat.items.forEach(item=>{
+      total++;const key=getCheckKey(item.id);const checked=!!checkState[key];if(checked)done++;
+      const div=document.createElement('div');div.className='check-item'+(checked?' done':'');
+      div.innerHTML=`<div class="check-box">${checked?'✓':''}</div><div><div class="check-text">${item.text}</div><div class="check-sub">${item.sub}</div></div>`;
+      div.onclick=()=>{checkState[key]=!checkState[key];save();renderChecklist();};
+      container.appendChild(div);
+    });
+  });
+  const pct=total>0?Math.round(done/total*100):0;
+  document.getElementById('progressBar').style.width=pct+'%';
+  document.getElementById('progressLabel').textContent=done+'/'+total+' erledigt';
+}
+function changeMonat(dir){currentCheckMonat+=dir;if(currentCheckMonat<0){currentCheckMonat=11;currentCheckJahr--;}if(currentCheckMonat>11){currentCheckMonat=0;currentCheckJahr++;}renderChecklist();}
+function resetChecklist(){if(!confirm('Checkliste zurücksetzen?'))return;CHECKLIST_ITEMS.forEach(cat=>cat.items.forEach(item=>delete checkState[getCheckKey(item.id)]));save();renderChecklist();}
+
+// ===================== CHAT =====================
+const SYSTEM_PROMPT=`Du bist ein professioneller Abrechnungsassistent für die ambulante Pflegeeinrichtung HOMECARE.
+SYSTEME: heimbas (Abrechnung, Eintrittsstatistik, DTA-Export), AS Bremen (externe Abrechnungsstelle, monatlich, DTA + Factoring per E-Mail/Post), Microsoft Excel (Dokumenten-Kontrolle).
+KASSENTYPEN: GKV (§36, §39, §45b), PKV, Privatzahler.
+PARAGRAPHEN: §36 Pflegesachleistungen (Genehmigung Pflegekasse), §39 Kurzzeitpflege/Verhinderungspflege (separate Genehmigung), §45b Entlastungsbetrag 125€/Monat alle Pflegegrade.
+WORKFLOW: Unterlagen müssen VOR dem 01./02. des Folgemonats vollständig vorliegen. heimbas-Export → DTA/Factoring → AS Bremen per E-Mail.
+Antworte auf Deutsch, praxisnah, strukturiert. Keine vollständigen Patientennamen verwenden.`;
+
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}}
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px';}
+async function sendMessage(){
+  const input=document.getElementById('chatInput');const text=input.value.trim();if(!text)return;
+  input.value='';input.style.height='auto';appendMsg('user',text);
+  document.getElementById('sendBtn').disabled=true;const tId=appendTyping();
+  chatHistory.push({role:'user',content:text});
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:SYSTEM_PROMPT,messages:chatHistory.slice(-16)})});
+    const data=await resp.json();removeTyping(tId);
+    const reply=data.content?.[0]?.text||'Fehler.';chatHistory.push({role:'assistant',content:reply});appendMsg('bot',reply);
+  }catch(e){removeTyping(tId);appendMsg('bot','Verbindungsfehler.');}
+  document.getElementById('sendBtn').disabled=false;
+}
+function appendMsg(role,text){
+  const box=document.getElementById('chatMessages');const div=document.createElement('div');div.className=`msg ${role}`;
+  div.innerHTML=`<div class="msg-avatar">${role==='user'?'Sie':'HC'}</div><div class="msg-bubble">${text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')}</div>`;
+  box.appendChild(div);box.scrollTop=box.scrollHeight;
+}
+let tc=0;
+function appendTyping(){const id='t'+(++tc);const box=document.getElementById('chatMessages');const div=document.createElement('div');div.className='msg bot';div.id=id;div.innerHTML=`<div class="msg-avatar">HC</div><div class="msg-bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;box.appendChild(div);box.scrollTop=box.scrollHeight;return id;}
+function removeTyping(id){document.getElementById(id)?.remove();}
+function askTip(q){document.getElementById('chatInput').value=q;sendMessage();}
+
+
+// ===================== PDF IMPORT =====================
+let pdfImportCandidates = [];
+
+async function handlePdfImport(e) {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+
+  // Use PDF.js from CDN to extract text
+  const btn = document.querySelector('.btn.warn-btn');
+  btn.textContent = '⏳ Lese PDF…';
+  btn.disabled = true;
+
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const text = await extractPdfText(arrayBuffer);
+    parsePdfText(text);
+  } catch(err) {
+    alert('PDF konnte nicht gelesen werden. Fehler: ' + err.message);
+  }
+  btn.textContent = '📄 heimbas-PDF importieren';
+  btn.disabled = false;
+}
+
+async function extractPdfText(arrayBuffer) {
+  // Load PDF.js dynamically
+  if (!window.pdfjsLib) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      s.onload = resolve; s.onerror = reject;
+      document.head.appendChild(s);
+    });
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+  const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  let fullText = '';
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const tc = await page.getTextContent();
+    fullText += tc.items.map(item => item.str).join(' ') + '\n';
+  }
+  return fullText;
+}
+
+function parsePdfText(text) {
+  // Parse heimbas Eintrittsstatistik format
+  // Pattern: 9-digit number, then "Nachname, Vorname", date DD.MM.YYYY, "Betreuung", PGx or k.P.
+  const lines = text.split(/\n/);
+  const results = [];
+  const rowRegex = /(\d{9})\s+([A-ZÄÖÜa-zäöüß\-]+),\s+([A-ZÄÖÜa-zäöüß\-]+)\s+(\d{2}\.\d{2}\.\d{4})\s+\S+\s+(PG\d|k\.P\.)/;
+
+  for (const line of lines) {
+    const m = line.match(rowRegex);
+    if (!m) continue;
+    const [, heimbas, nach, vor, eintrittRaw, grad] = m;
+    // Convert DD.MM.YYYY to YYYY-MM-DD
+    const [d, mo, y] = eintrittRaw.split('.');
+    const eintritt = `${y}-${mo}-${d}`;
+    // Auto-generate Kürzel: Vorname[0].Nachname[0..1]
+    const kuerzel = (vor[0] + '.' + nach.substring(0, 2)).toUpperCase();
+    const pflegegrad = grad.startsWith('PG') ? grad.replace('PG', '') : '';
+    // Check if already exists
+    const exists = kunden.some(k => k.heimbas === heimbas);
+    results.push({ heimbas, kuerzel, nach, vor, eintritt, pflegegrad, exists });
+  }
+
+  if (results.length === 0) {
+    alert('Keine Kunden in der PDF gefunden. Bitte prüfen ob es sich um eine heimbas-Eintrittsstatistik handelt.');
+    return;
+  }
+
+  pdfImportCandidates = results;
+  showPdfImportModal(results);
+}
+
+function showPdfImportModal(results) {
+  const neu = results.filter(r => !r.exists);
+  const doppelt = results.filter(r => r.exists);
+
+  document.getElementById('pdfImportStats').innerHTML =
+    `<strong>${results.length} Kunden in PDF gefunden</strong><br>
+     <span style="color:var(--accent)">✓ ${neu.length} neu — werden importiert</span>
+     ${doppelt.length > 0 ? `<br><span style="color:var(--text3)">⟳ ${doppelt.length} bereits vorhanden — werden übersprungen</span>` : ''}`;
+
+  const noteEl = document.getElementById('pdfImportNote');
+  noteEl.style.display = 'block';
+  noteEl.innerHTML = '⚠️ <strong>Datenschutz:</strong> Nur heimbas-Nr., Kürzel, Eintrittsdatum und Pflegegrad werden gespeichert — kein vollständiger Name. Das Kürzel können Sie nach dem Import anpassen.';
+
+  let tableHtml = `<table style="width:100%;border-collapse:collapse;font-size:13px">
+    <thead><tr>
+      <th style="text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);font-size:11px;color:var(--text3);text-transform:uppercase">heimbas-Nr.</th>
+      <th style="text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);font-size:11px;color:var(--text3);text-transform:uppercase">Kürzel</th>
+      <th style="text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);font-size:11px;color:var(--text3);text-transform:uppercase">Eintritt</th>
+      <th style="text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);font-size:11px;color:var(--text3);text-transform:uppercase">PG</th>
+      <th style="text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);font-size:11px;color:var(--text3);text-transform:uppercase">Status</th>
+    </tr></thead><tbody>`;
+
+  results.forEach((r, i) => {
+    const rowStyle = r.exists ? 'opacity:0.45' : '';
+    tableHtml += `<tr style="${rowStyle}">
+      <td style="padding:7px 10px;border-bottom:1px solid var(--border);font-family:monospace;font-size:12px">${r.heimbas}</td>
+      <td style="padding:7px 10px;border-bottom:1px solid var(--border)">
+        ${r.exists ? `<span style="font-weight:500">${r.kuerzel}</span>` :
+          `<input type="text" value="${r.kuerzel}" maxlength="5" data-idx="${i}"
+            style="width:70px;padding:4px 7px;font-size:12px;text-transform:uppercase"
+            oninput="pdfImportCandidates[${i}].kuerzel=this.value.toUpperCase()">`}
+      </td>
+      <td style="padding:7px 10px;border-bottom:1px solid var(--border)">${new Date(r.eintritt).toLocaleDateString('de-DE')}</td>
+      <td style="padding:7px 10px;border-bottom:1px solid var(--border)">${r.pflegegrad ? 'PG '+r.pflegegrad : '–'}</td>
+      <td style="padding:7px 10px;border-bottom:1px solid var(--border)">
+        ${r.exists
+          ? '<span style="color:var(--text3);font-size:12px">Bereits vorhanden</span>'
+          : '<span style="color:var(--accent);font-size:12px;font-weight:500">Neu</span>'}
+      </td>
+    </tr>`;
+  });
+  tableHtml += '</tbody></table>';
+
+  document.getElementById('pdfImportTable').innerHTML = tableHtml;
+  document.getElementById('pdfImportConfirm').textContent =
+    neu.length > 0 ? `${neu.length} Kunden anlegen` : 'Nichts zu importieren';
+  document.getElementById('pdfImportConfirm').disabled = neu.length === 0;
+  document.getElementById('pdfImportModal').classList.add('open');
+}
+
+function confirmPdfImport() {
+  const neu = pdfImportCandidates.filter(r => !r.exists);
+  neu.forEach(r => {
+    kunden.push({
+      id: Date.now() + Math.random(),
+      heimbas: r.heimbas,
+      kuerzel: r.kuerzel || (r.nach.substring(0,2) + r.vor[0]).toUpperCase(),
+      typ: 'gkv',        // default — can be changed after import
+      kasse: '',
+      eintritt: r.eintritt,
+      pflegegrad: r.pflegegrad,
+      aktiv: '1',
+      profilId: '',      // must be set after import
+      notizen: 'Import: heimbas Eintrittsstatistik',
+    });
+  });
+  save();
+  closePdfImport();
+  renderAll();
+  showTab('kunden');
+  // Show follow-up hint
+  setTimeout(() => {
+    alert(`✓ ${neu.length} Kunden importiert.\n\nBitte jetzt für jeden neuen Kunden:\n• Kassenname eintragen\n• Leistungsprofil (§36 / §45b etc.) auswählen`);
+  }, 300);
+}
+
+function closePdfImport() {
+  document.getElementById('pdfImportModal').classList.remove('open');
+  pdfImportCandidates = [];
+}
+
+// ===================== UTILS =====================
+function downloadCSV(content,filename){const blob=new Blob(['\ufeff'+content],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();}
+
+// Close modals on bg click
+['kundeModal','reminderModal','loginPopup','pdfImportModal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',e=>{if(e.target===e.currentTarget)e.target.classList.remove('open');});
+});
+
+// Auto-logout 30min
+let inactivityTimer;
+function resetTimer(){clearTimeout(inactivityTimer);inactivityTimer=setTimeout(()=>{alert('Sitzung abgelaufen.');logout();},30*60*1000);}
+document.addEventListener('mousemove',resetTimer);document.addEventListener('keydown',resetTimer);
+</script>
+</body>
+</html>
